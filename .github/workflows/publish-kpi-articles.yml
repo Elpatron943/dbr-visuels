@@ -1,0 +1,27 @@
+name: Publier les articles KPI dans Sanity
+on:
+  push:
+    branches: [claude/project-thread-19na8u]
+    paths: ["kpi-articles/**"]
+  workflow_dispatch:
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Articles modifiés
+        id: changed
+        run: |
+          if [ "${{ github.event_name }}" = "push" ]; then
+            echo "only=$(git diff --name-only HEAD~1 HEAD -- kpi-articles | sed -n 's#kpi-articles/\(.*\)\.json#\1#p' | tr '\n' ' ')" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Publier
+        env:
+          SANITY_TOKEN: ${{ secrets.SANITY_KPI_WRITE_TOKEN }}
+          ONLY: ${{ steps.changed.outputs.only }}
+        run: node scripts/publish-kpi-articles.mjs
